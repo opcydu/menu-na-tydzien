@@ -16,8 +16,9 @@ function swap(d,j){
   const used=st.res.plan.flat().map(x=>x[1]).filter(x=>x!==cur)
   const pool=choices(R.map((_,i)=>i).filter(i=>i!==cur&&ok(R[i])&&R[i][2].includes(ty)),used)
   const fresh=pool.filter(i=>!used.includes(i))
-  const list=fresh.length?fresh:pool
-  if(!list.length)return
+  const fits=i=>basket(st.res.plan.map((day,a)=>day.map((m,b)=>a===d&&b===j?[ty,i,lb]:m))).cost<=st.bud
+  const list=fresh.filter(fits).length?fresh.filter(fits):pool.filter(fits)
+  if(!list.length){st.notice=tr('Замены, которая влезает в бюджет, нет','Brak zamiennika w budżecie');return render()}
   st.res.plan[d][j]=[ty,list[Math.floor(Math.random()*list.length)],lb]
   total();save();render()
 }
@@ -40,6 +41,7 @@ function total(){
   const old=st.res.sh||{}
   Object.assign(st.res,basket(st.res.plan))
   for(const k of Object.keys(st.done)) if(old[k]!==st.res.sh[k]) delete st.done[k]
+  if(st.res.cost>st.bud)build()
 }
 function family(i){
   if([10,107].includes(i)||i>=45&&i<=52)return 'soup'
@@ -47,7 +49,41 @@ function family(i){
   if(i>=69&&i<=76||i===18)return 'salad'
   return R[i][5].find(([k])=>['pasta','pot','wrap','rice','bread','oats','yog','flour'].includes(k))?.[0]||i
 }
+const up10=n=>Math.ceil(n/10-1e-9)*10
+// самое дешёвое меню при текущих настройках (без случайности)
+function cheapest(){
+  const slots=MT[st.meals].map(([ty,label])=>({ty,label,ids:R.map((_,i)=>i).filter(i=>R[i][2].includes(ty)&&ok(R[i]))}))
+  const miss=slots.some(o=>!o.ids.length)
+  let best
+  for(const repeat of [0,2,6]){
+    const balance={...st.pantry},freq={},plan=[],used=[]
+    for(let d=0;d<7;d++){
+      const day=[]
+      for(const {ty,label,ids} of slots){
+        let choice,lowest=Infinity
+        for(const i of choices(ids,used)){
+          let score=(freq[i]||0)*repeat
+          for(const [k,q] of R[i][5]){const need=q*portions(i)-(balance[k]||0);score+=packs(k,need)*pp(k)+Math.max(0,need)/P[k][0]*pp(k)*.25}
+          if(score<lowest){lowest=score;choice=i}
+        }
+        if(choice===undefined)continue
+        for(const [k,q] of R[choice][5]){const need=q*portions(choice)-(balance[k]||0);balance[k]=packs(k,need)*P[k][0]-need}
+        freq[choice]=(freq[choice]||0)+1;used.push(choice);day.push([ty,choice,label])
+      }
+      plan.push(day)
+    }
+    const c={plan,miss,...basket(plan)}
+    if(!best||c.cost<best.cost)best=c
+  }
+  return best
+}
+function raiseBudget(n){
+  st.bud=up10(n)
+  st.notice=tr('Бюджет поднят до минимального: ','Budżet podniesiony do minimum: ')+st.bud+' zł'
+}
 function build(){
+  const cheap=cheapest()
+  if(cheap.cost>st.bud)raiseBudget(cheap.cost)
   const options=MT[st.meals].map(([ty,label])=>({
     ty,label,ids:R.map((_,i)=>i).filter(i=>R[i][2].includes(ty)&&ok(R[i]))
   }))
@@ -100,7 +136,7 @@ function build(){
     const rank=candidate.cost>st.bud?candidate.cost-st.bud:-quality+candidate.cost/10000
     if(!best||rank<best.rank)best={rank,candidate}
   }
-  st.res=best.candidate
+  st.res=best.candidate.cost>st.bud?cheap:best.candidate
   st.done={}
   save()
 }
