@@ -11,7 +11,7 @@ function checkUI(){
   st.view='wiz';st.step=4;render()
   click('#choiceslikes button')
   check(st.likes.length===1)
-  st.step=5;render()
+  st.step=6;render()
   click('#pantry summary')
   type('#stockQ','рис 500 г')
   click('#suggest button')
