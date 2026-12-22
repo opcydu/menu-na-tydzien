@@ -159,7 +159,7 @@ const IC={plan:"M4 5h16v15H4zM4 9h16M8 3v4M16 3v4",rec:"M6 3h12v18H6zM9 8h6M9 12
 const ic=k=>`<svg class="i" viewBox="0 0 24 24"><path d="${IC[k]}"/></svg>`;
 Object.assign(T.ru,{likes:"Любимые продукты",likesS:"Что готовить чаще? Можно пропустить."})
 Object.assign(T.pl,{likes:"Ulubione składniki",likesS:"Co przygotowywać częściej? Możesz pominąć."})
-const STEPS=["store","ppl","meals","diet","likes","bud","eq"];
+const STEPS=["store","ppl","meals","diet","likes","eq","bud"];
 const MT={3:[["b",0],["l",1],["d",2]],4:[["b",0],["l",1],["d",2],["s",3]],5:[["b",0],["s",4],["l",1],["d",2],["s",3]]};
 function theme(){const r=document.documentElement;st.theme==="auto"?r.removeAttribute("data-theme"):r.setAttribute("data-theme",st.theme)}
 const NOCOOK=[3,5,6,7,18];
@@ -203,7 +203,7 @@ function render(){const kept=st._sg&&st.view==="auth"?["nm","em","pw"].map(id=>[
   if(s==="meals")h+=`<div class="grid">${[3,4,5].map(x=>`<button class="opt ${st.meals===x?"on":""}" onclick="set('meals',${x})"><b class="n">${x}</b><span><b>${x} ${st.lang==="ru"?(x<5?"приёма":"приёмов"):(x<5?"posiłki":"posiłków")}</b><br><span class="sm">${t("m"+x)}</span></span></button>`).join("")}</div>`;
   if(s==="diet")h+=`<div class="chips">${DIETS.map(([k,l])=>chip(st.diets.includes(k),l,`dietTog('${k}')`)).join("")}</div><p class="mut sm c" style="margin-top:14px">${t("dis6")}</p>`;
   if(s==="likes")h+='<p class="err">'+esc(st.err)+'</p>'+preferenceUI('likes')+'<details class="pantry"><summary>'+tr("Исключить продукты","Wyklucz produkty")+'</summary>'+preferenceUI('dis')+'</details>'
-  if(s==="bud"){const pm=Math.round(st.bud/7/st.meals/st.ppl*100)/100;h+=`<div class="big" id="bv">${st.bud} zł</div><p class="sub c">${t("wk")}</p><input type="range" min="150" max="500" step="10" value="${st.bud}" aria-label="${t("bud")}" oninput="st.bud=+this.value;bv.textContent=this.value+' zł';pm.textContent=(this.value/7/st.meals/st.ppl).toFixed(2).replace('.',',')+' zł'" onchange="save();render()"><div style="display:flex;justify-content:space-between" class="mut sm"><span>150 zł</span><span>500 zł</span></div><div class="card" style="margin-top:16px;display:flex;justify-content:space-between"><span class="mut">${t("perm")}</span><b id="pm">${pm.toFixed(2).replace(".",",")} zł</b></div><p class="mut sm c">${t("permS")}</p><div class="chips">${[["p1",150],["p2",300],["p3",500]].map(([k,b])=>chip(st.bud===b,t(k),`set('bud',${b})`)).join("")}</div>`+pantryUI()}
+  if(s==="bud"){const low=Math.max(10,up10(cheapest().cost)),high=Math.max(900,Math.ceil(low*1.5/100)*100);st.bud=Math.min(high,Math.max(low,st.bud));save();const pm=Math.round(st.bud/7/st.meals/st.ppl*100)/100;h+=`<div class="big" id="bv">${st.bud} zł</div><p class="sub c">${t("wk")}</p><input type="range" min="${low}" max="${high}" step="10" value="${st.bud}" aria-label="${t("bud")}" oninput="st.bud=+this.value;bv.textContent=this.value+' zł';pm.textContent=(this.value/7/st.meals/st.ppl).toFixed(2).replace('.',',')+' zł'" onchange="save();render()"><div style="display:flex;justify-content:space-between" class="mut sm"><span>${low} zł</span><span>${high} zł</span></div><div class="card" style="margin-top:16px;display:flex;justify-content:space-between"><span class="mut">${t("perm")}</span><b id="pm">${pm.toFixed(2).replace(".",",")} zł</b></div><p class="mut sm c">${t("permS")}</p><div class="chips">${[["p1",low],["p2",up10(low*1.4)],["p3",high]].map(([k,b])=>chip(st.bud===b,t(k),`set('bud',${b})`)).join("")}</div>`+pantryUI()}
   if(s==="eq"){const ico={stove:"🍳",oven:"🔥",mw:"📻",air:"🌀",multi:"🍲",blend:"🥤"};h+=`<div class="tiles">${EQ.map(([k,l])=>{const p=l.split(" / ");return `<button class="tile ${st.eq.includes(k)?"on":""}" aria-pressed="${st.eq.includes(k)}" onclick="tog('eq','${k}')">${ico[k]}<span>${st.lang==="ru"?p[1]:p[0]}</span></button>`}).join("")}</div>`}
   n=`<div class="foot"><div><button class="btn" onclick="${st.step===STEPS.length-1?"gen()":"set('step',st.step+1)"}">${st.step===STEPS.length-1?t("go"):t("next")}</button></div></div>`}
  else{const r=st.res,tabs=[["plan",t("tp")],["rec",t("rec")],["+"],["shop",t("shop")],["prof",t("prof")]];
@@ -229,6 +229,8 @@ function arm(){const root=st.view==="welcome"||st.view==="load"||(st.view==="app
 addEventListener("popstate",()=>{if(st.recipe!=null)returnToList();else back()});
 addEventListener("keydown",e=>{if(e.key==="Enter"&&st.view==="auth"&&e.target.tagName==="INPUT")auth()});
 render();
-</script></body></html>
+</script><script defer src="bg.js"></script>
+<script defer src="fx.js"></script>
+</body></html>
 
 
