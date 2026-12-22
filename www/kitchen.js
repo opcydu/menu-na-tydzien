@@ -28,8 +28,12 @@ function returnToList(){
   st.recipe=null;render();window.scrollTo(0,st.originY||0)
 }
 function changeFactor(n){
+  const old=st.factor[st.recipe]
   st.factor[st.recipe]=n
-  if(st.res)total()
+  if(st.res&&basket(st.res.plan).cost>st.bud){
+    st.factor[st.recipe]=old
+    st.notice=tr('Такая порция не влезает в бюджет','Ta porcja nie mieści się w budżecie')
+  }else if(st.res)total()
   save();render()
 }
 function recipeUI(i){
